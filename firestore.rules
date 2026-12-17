@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.skillLevel in ['Principiante', 'Intermedio', 'Avanzado'] &&
+             data.planTier in ['Gratis', 'Premium'] &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 36500 &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 240 &&
+             data.practiceMinutes is int && data.practiceMinutes >= 0 && data.practiceMinutes <= 1000000 &&
+             data.completedLessonsCount is int && data.completedLessonsCount >= 0 && data.completedLessonsCount <= 100000 &&
+             data.darkTheme is bool &&
+             data.soundEffectsEnabled is bool &&
+             data.voiceTutorEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLessonProgress(data, userId) {
+      return data.userId == userId &&
+             data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 80 &&
+             data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 80 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.completed is bool &&
+             data.favorite is bool &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCertificate(data, userId) {
+      return data.userId == userId &&
+             data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 80 &&
+             data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 120 &&
+             data.academyName is string && data.academyName.size() >= 1 && data.academyName.size() <= 80 &&
+             data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80 &&
+             data.level in ['Principiante', 'Intermedio', 'Avanzado'] &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.verificationCode is string && data.verificationCode.size() >= 4 && data.verificationCode.size() <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudioProject(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.bpm is int && data.bpm >= 40 && data.bpm <= 220 &&
+             data.keySignature is string && data.keySignature.size() >= 1 && data.keySignature.size() <= 20 &&
+             data.instrumentPreset is string && data.instrumentPreset.size() >= 1 && data.instrumentPreset.size() <= 40 &&
+             data.patternJson is string && data.patternJson.size() <= 8000 &&
+             data.hasVocalRecording is bool &&
+             (!('vocalFileName' in data) || (data.vocalFileName is string && data.vocalFileName.size() <= 120)) &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 3600 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyChallenge(data, userId) {
+      return data.userId == userId &&
+             data.challengeId is string && data.challengeId.size() >= 1 && data.challengeId.size() <= 60 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.xpReward is int && data.xpReward >= 0 && data.xpReward <= 500 &&
+             data.completed is bool &&
+             data.dateKey is string && data.dateKey.size() >= 1 && data.dateKey.size() <= 20 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'skillLevel', 'planTier', 'xp', 'streakDays',
+                         'dailyGoalMinutes', 'practiceMinutes', 'completedLessonsCount',
+                         'darkTheme', 'soundEffectsEnabled', 'voiceTutorEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'skillLevel', 'planTier', 'xp', 'streakDays',
+                         'dailyGoalMinutes', 'practiceMinutes', 'completedLessonsCount',
+                         'darkTheme', 'soundEffectsEnabled', 'voiceTutorEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'skillLevel', 'planTier', 'xp', 'streakDays',
+                         'dailyGoalMinutes', 'practiceMinutes', 'completedLessonsCount',
+                         'darkTheme', 'soundEffectsEnabled', 'voiceTutorEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /lesson_progress/{progressId} {
+        allow get: if isOwner(userId) && isValidId(progressId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(progressId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'courseId', 'lessonId', 'title', 'category',
+                           'score', 'completed', 'favorite', 'xpEarned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'courseId', 'lessonId', 'title', 'category',
+                           'score', 'completed', 'favorite', 'xpEarned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLessonProgress(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(progressId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidLessonProgress(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'score', 'completed', 'favorite', 'xpEarned', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(progressId);
+      }
+
+      match /certificates/{certificateId} {
+        allow get: if isOwner(userId) && isValidId(certificateId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(certificateId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'courseId', 'courseTitle', 'academyName', 'recipientName',
+                           'level', 'score', 'verificationCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'courseId', 'courseTitle', 'academyName', 'recipientName',
+                           'level', 'score', 'verificationCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCertificate(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(certificateId);
+      }
+
+      match /studio_projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'bpm', 'keySignature', 'instrumentPreset',
+                           'patternJson', 'hasVocalRecording', 'durationSeconds', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'bpm', 'keySignature', 'instrumentPreset',
+                           'patternJson', 'hasVocalRecording', 'vocalFileName', 'durationSeconds',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudioProject(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidStudioProject(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'bpm', 'keySignature', 'instrumentPreset',
+                           'patternJson', 'hasVocalRecording', 'vocalFileName',
+                           'durationSeconds', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      match /daily_challenges/{challengeId} {
+        allow get: if isOwner(userId) && isValidId(challengeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(challengeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'challengeId', 'title', 'xpReward', 'completed',
+                           'dateKey', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'challengeId', 'title', 'xpReward', 'completed',
+                           'dateKey', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidDailyChallenge(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(challengeId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidDailyChallenge(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'completed', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(challengeId);
+      }
+    }
+  }
+}

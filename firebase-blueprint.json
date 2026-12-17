@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil del estudiante de Aprende Pro+, nivel, plan y estadísticas de aprendizaje.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID de Firebase Auth del propietario." },
+        "displayName": { "type": "string", "description": "Nombre público del estudiante." },
+        "email": { "type": "string", "description": "Correo del usuario (opcional)." },
+        "skillLevel": { "type": "string", "enum": ["Principiante", "Intermedio", "Avanzado"] },
+        "planTier": { "type": "string", "enum": ["Gratis", "Premium"] },
+        "xp": { "type": "integer", "description": "Puntos de experiencia acumulados." },
+        "streakDays": { "type": "integer", "description": "Racha de días activos." },
+        "dailyGoalMinutes": { "type": "integer", "description": "Meta diaria de estudio en minutos." },
+        "practiceMinutes": { "type": "integer", "description": "Minutos totales de práctica." },
+        "completedLessonsCount": { "type": "integer", "description": "Cantidad de lecciones completadas." },
+        "darkTheme": { "type": "boolean", "description": "Preferencia de tema oscuro." },
+        "soundEffectsEnabled": { "type": "boolean", "description": "Audio interactivo habilitado." },
+        "voiceTutorEnabled": { "type": "boolean", "description": "Lectura de voz automática del Profesor IA." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp del servidor al crear." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp del servidor al actualizar." }
+      },
+      "required": [
+        "userId", "displayName", "skillLevel", "planTier", "xp", "streakDays",
+        "dailyGoalMinutes", "practiceMinutes", "completedLessonsCount",
+        "darkTheme", "soundEffectsEnabled", "voiceTutorEnabled", "createdAt", "updatedAt"
+      ]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Progreso, favoritos y puntuación de lecciones y cursos del usuario.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "score": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "xpEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "courseId", "lessonId", "title", "category",
+        "score", "completed", "favorite", "xpEarned", "createdAt", "updatedAt"
+      ]
+    },
+    "CertificateRecord": {
+      "title": "CertificateRecord",
+      "description": "Certificados oficiales emitidos al aprobar cursos en Aprende Pro+.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "academyName": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "level": { "type": "string", "enum": ["Principiante", "Intermedio", "Avanzado"] },
+        "score": { "type": "integer" },
+        "verificationCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "courseId", "courseTitle", "academyName", "recipientName",
+        "level", "score", "verificationCode", "createdAt", "updatedAt"
+      ]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Proyectos musicales guardados desde el Estudio Musical.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "bpm": { "type": "integer" },
+        "keySignature": { "type": "string" },
+        "instrumentPreset": { "type": "string" },
+        "patternJson": { "type": "string" },
+        "hasVocalRecording": { "type": "boolean" },
+        "vocalFileName": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "bpm", "keySignature", "instrumentPreset",
+        "patternJson", "hasVocalRecording", "durationSeconds", "createdAt", "updatedAt"
+      ]
+    },
+    "DailyChallengeRecord": {
+      "title": "DailyChallengeRecord",
+      "description": "Registro de retos diarios completados por el estudiante.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "challengeId": { "type": "string" },
+        "title": { "type": "string" },
+        "xpReward": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "challengeId", "title", "xpReward", "completed",
+        "dateKey", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado y configuración del estudiante autenticado."
+    },
+    "/users/{userId}/lesson_progress/{progressId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "Avance, puntajes y favoritos por curso/lección."
+    },
+    "/users/{userId}/certificates/{certificateId}": {
+      "schema": { "$ref": "#/entities/CertificateRecord" },
+      "description": "Certificados obtenidos por el estudiante."
+    },
+    "/users/{userId}/studio_projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProject" },
+      "description": "Proyectos musicales creados en el estudio."
+    },
+    "/users/{userId}/daily_challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/DailyChallengeRecord" },
+      "description": "Retos diarios completados."
+    }
+  }
+}

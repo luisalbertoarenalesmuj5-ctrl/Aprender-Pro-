@@ -1,0 +1,6 @@
+{
+  "name": "Aprende Pro+",
+  "description": "Academia digital interactiva de música, instrumentos, música cristiana, canto, idiomas, programación, tecnología e inteligencia artificial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
